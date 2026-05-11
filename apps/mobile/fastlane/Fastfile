@@ -46,9 +46,12 @@ platform :ios do
     
     lane :bump_build_number do
       package = read_json(json_path: "./package.json")
+      marketing_version = package[:version].to_s[/^\d+\.\d+\.\d+/]
+      UI.user_error!("Invalid package version for iOS: #{package[:version]}") unless marketing_version
+
       increment_version_number(
         xcodeproj: xcodeproj,
-        version_number: package[:version]
+        version_number: marketing_version
       )
 
       api_key = lane_context[SharedValues::APP_STORE_CONNECT_API_KEY]
@@ -59,7 +62,7 @@ platform :ios do
         initial_build_number: 0,
         api_key: api_key,
         app_identifier: app_identifier,
-        version: package[:version],
+        version: marketing_version,
         live: false
       )
 
@@ -71,7 +74,7 @@ platform :ios do
       )
       
       UI.message("Bumped build number to #{build_number}")
-      sh("echo VERSION_CODE=#{package[:version]} >> $GITHUB_ENV")
+      sh("echo VERSION_CODE=#{marketing_version} >> $GITHUB_ENV")
       sh("echo BUILD_CODE=#{build_number} >> $GITHUB_ENV")
     end
   
